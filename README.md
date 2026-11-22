@@ -1,6 +1,6 @@
-# New interactions of high-energy cosmic neutrinos, from the Hubble scale to the Earth
+# New interactions of high-energy cosmic neutrinos, from the Hubble scale to Earth
 
-Data and code for the paper *New interactions of high-energy cosmic neutrinos, from the Hubble scale to the Earth*,
+Data and code for the paper *New interactions of high-energy cosmic neutrinos, from the Hubble scale to Earth*,
 by Mauricio Bustamante, Sudipta Das, and Sanjib Kumar Agarwalla. arXiv: to appear.
 
 <p align="center">
@@ -189,7 +189,7 @@ The limits are rounded to six significant digits; the $\chi^2$ grids and the fig
 If you use these data or this code, please cite the paper:
 
 M. Bustamante, S. Das, and S. K. Agarwalla, *New interactions of high-energy cosmic neutrinos, from the Hubble scale
-to the Earth*, arXiv (2026), to appear.
+to Earth*, arXiv (2026), to appear.
 
 ## License
 
