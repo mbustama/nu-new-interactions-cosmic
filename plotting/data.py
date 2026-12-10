@@ -50,15 +50,17 @@ def limits() -> dict:
 
 
 def plane(model: str, mass_range: str, data_set: str, composition: str):
-    """The chi^2 grid of one plane, or None where there is none (the MESE + DR2 data set has MeV planes only).
+    """The chi^2 grid of one plane, or None where there is none.
 
     Args:
         model: E.g. ``"le_lmu"``, ``"dp_tau"`` or ``"si_scalar_majorana_tau"``.
         mass_range: ``"ultralight"`` or ``"mev"``.
-        data_set: ``"icecube_mese_flavor_spectrum"``, ``"icecube_mese_dr2_events"`` or
-            ``"projected_eight_telescopes"``.
+        data_set: ``"icecube_mese_flavor_spectrum"`` or ``"projected_eight_telescopes"``.
         composition: ``"pion"`` or ``"fitted"``.
     """
+    if mass_range not in ("ultralight", "mev") or composition not in ("pion", "fitted") \
+            or data_set not in ("icecube_mese_flavor_spectrum", "projected_eight_telescopes"):
+        raise ValueError(f"no such plane: {mass_range!r}, {data_set!r}, {composition!r}")
     name = f"chi2/{model}__{mass_range}__{data_set}__{composition}"
     path = os.path.join(DATA, name + ".json")
     return load(name) if os.path.exists(path) or os.path.exists(path + ".gz") else None

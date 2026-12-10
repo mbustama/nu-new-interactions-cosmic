@@ -1,5 +1,5 @@
 """The mean free path of an incident nu_3 on the relic neutrinos, for the four models of secret interactions, by
-relic mass state and by channel (the paper's appendix figure, mean_free_paths_by_relic).
+relic mass state and by channel (Fig. E.1 of the paper).
 
 Rows: the relic nu_1, nu_2, nu_3, and all three. Columns: scalar phi with Majorana nu (A), vector V with Majorana nu
 (B), scalar with Dirac nu (C), vector with Dirac nu (D). The quantity is c / Gamma in Mpc at z = 0, for E from 1 TeV to
@@ -13,10 +13,14 @@ Benchmark, the same in every panel: the coupling g diag(0, 0, 1) in the flavor b
 M = 1 MeV, m_1 = 1e-6 eV, normal ordering, the NuFIT 6.1 mixing, T = 1.676389e-4 eV. Thermal broadening is included
 in every channel; redshift is not (z = 0). The rates are in data/mean_free_paths_by_relic.json.
 """
+
+from __future__ import annotations
+
 import numpy as np
 
+
 C_CM_S, MPC_CM = 2.99792458e10, 3.0856775814913673e24
-HUBBLE_MPC = 2.99792458e5 / 67.4   # c / H_0, H_0 = 67.4 km/s/Mpc (Planck 2018)
+HUBBLE_MPC = 2.99792458e5 / 67.4   # c / H_0, H_0 = 67.4 km/s/Mpc (the code's Planck 2018 value)
 E_FIG_MIN, E_FIG_MAX = 1e12, 1e17   # eV
 INTERFERENCE = ("s_x_t_u_interference", "s_x_t_interference", "t_x_u_interference")
 MODELS = "ABCD"
@@ -35,10 +39,11 @@ def mean_free_path_mpc(rate):
     return np.where(rate > 0, C_CM_S / np.where(rate > 0, rate, 1.0) / MPC_CM, np.nan)
 
 
-def load(name="mean_free_paths_by_relic"):
-    """E (eV), rows[model][relic 0..2] (s^-1, channel by channel), cols[model], masses (eV)."""
-    from plotting import data
-    d = data.arrays(name)
+def load(name="mean_free_paths_by_relic", prefix=""):
+    """E (eV), rows[model][relic 0..2] (s^-1, channel by channel), cols[model], masses (eV), from data/<name>.json
+    (its arrays whose names start with `prefix`)."""
+    from plotting import data as store
+    d = {k[len(prefix):]: v for k, v in store.arrays(name).items() if k.startswith(prefix)}
     present = [k for k in MODELS if f"{k}_columns" in d]
     rows = {k: {r: d[f"{k}_relic{r + 1}"] for r in range(3)} for k in present}
     cols = {k: [str(c) for c in d[f"{k}_columns"]] for k in present}
@@ -46,8 +51,10 @@ def load(name="mean_free_paths_by_relic"):
 
 
 def figure():
-    """The 4 x 4 figure: rows, the relic nu_1, nu_2, nu_3, and all three; columns, the four models. Square once
-    trimmed (save with bbox_inches='tight', pad_inches=0.05)."""
+    """The 4 x 4 figure (rows: relic nu_1, nu_2, nu_3, all three; columns: the models), in this layout:
+    square once trimmed (save with bbox_inches='tight', pad_inches=0.05), y from 0.1 to 1e15 Mpc, the
+    legend across the top as wide as the panels, model labels above the columns, relic labels left of the rows, the
+    Hubble length labelled in the top row's second panel, schematic arrows in the first panel."""
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FixedLocator, LogLocator, NullFormatter
     from matplotlib.transforms import blended_transform_factory
@@ -58,7 +65,7 @@ def figure():
     drawn = [(("s_channel",), r"$s$ channel alone", "#005f73"),
              (("t_and_u", "t_channel_nu_nubar", "t_and_u_nu_nu"), r"$t$ and $u$ channels alone", "#ee9b00"),
              (("phi_phi_pairs", "VV_pairs"), "Pair production alone", "#ca6702")]
-    box = dict(boxstyle="round,pad=0.25", facecolor="white", edgecolor="0.3", lw=0.8)
+    box = dict(boxstyle="round,pad=0.25", facecolor="white", edgecolor="black", lw=0.8)
     EG = E / 1e9
     side = 4 * 1.05 * PANEL[0]
     fig, axes = plt.subplots(4, 4, sharex=True, sharey=True, figsize=(side, 0.981 * side))   # square once trimmed

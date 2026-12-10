@@ -7,8 +7,6 @@ Centre on a disk of 15 kpc radius; the Earth's layers at the radii of the Prelim
 continents from Natural Earth's 1:110m land (public domain; data/trip_illustration.json). figure() returns the
 figure; it is deterministic (fixed seeds).
 """
-import json
-import os
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -273,7 +271,7 @@ LON0 = -15.0                     # the central meridian: the visible half shows 
 
 def globe_rings(lon0_deg):
     """The land outlines on a globe seen from above the equator at longitude lon0_deg (orthographic, in Earth radii,
-    north up); far-side points pushed onto the limb, rings mostly hidden dropped ."""
+    north up); far-side points pushed onto the limb, rings mostly hidden dropped."""
     from plotting import data
     rings = data.load("trip_illustration")["land_rings"]
     lon0 = np.radians(lon0_deg)
@@ -365,7 +363,7 @@ def figure():
 
     # panel frames and titles
     titles = {"universe": ("The Universe", "Gigaparsecs"), "galaxy": ("The Milky Way", "Kiloparsecs"),
-              "sun": ("Near the Sun", "1 AU"), "earth": ("Inside the Earth", "6371 km")}
+              "sun": ("Near the Sun", "1 AU"), "earth": ("Inside the Earth", "Up to Earth's diameter")}
     for k, (x0, x1) in PANELS.items():
         ax.add_patch(Rectangle((x0, Y0), x1 - x0, Y1 - Y0, fill=False, ec="0.25", lw=0.6, zorder=50))
         ax.text((x0 + x1) / 2, Y1 + 0.2, titles[k][0], ha="center", va="bottom", fontsize=9.5)
@@ -455,9 +453,9 @@ def figure():
     rr = np.hypot(earth[0] - sun[0], earth[1] - sun[1])
     ax.plot(sun[0] + rr * np.cos(th - 0.35), sun[1] + rr * np.sin(th - 0.35), color="0.5", lw=0.4, ls=(0, (2, 2)),
             zorder=5)
-    callout(ax, "Earth and Moon", (earth[0] - 0.03, earth[1] - 0.03), (4.84, 1.38), ha="center")
+    callout(ax, "Earth, Moon",(earth[0] - 0.03, earth[1] - 0.03), (4.84, 1.38), ha="center")
     callout(ax, "Sun", (sun[0] + 0.05, sun[1] + 0.05), (4.98, 1.0), ha="left")
-    ax.text((PANELS["sun"][0] + PANELS["sun"][1]) / 2, 0.36, "Potentials of the\nSun, the Moon and\nthe Earth switch on;\n"
+    ax.text((PANELS["sun"][0] + PANELS["sun"][1]) / 2, 0.36, "Potentials of\nSun, Moon, Earth;\n"
             "flavor evolves\ncoherently", ha="center", va="center", fontsize=FS, color=TEXT, zorder=30,
             linespacing=1.1, path_effects=HALO)
     zoom_box(ax, earth[0], earth[1], 0.06, "earth")

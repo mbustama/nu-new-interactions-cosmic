@@ -1,30 +1,21 @@
-"""Where the earlier estimate of the L_e - L_mu limits and ours part (the paper's appendix figure provenance).
+"""Where the earlier estimate of the L_e - L_mu limits and ours part (Fig. J.1 of the paper).
 
 Curves (pion-decay sources, IceCube MESE flavor + spectrum, 95% C.L.): the earlier estimate as published; its method
 (the potential at the detector only) with our data and fit; our transport without decays or collisions on the relics;
-our full calculation. Arrows at one mass walk from the earlier method with our data to our full calculation. The curves are in data/provenance.json.
+our full calculation. Arrows at one mass walk from the earlier method with our data to our full calculation. The
+curves are in data/provenance.json.
 """
+
+from __future__ import annotations
+
 import numpy as np
+
 
 XLIM, YLIM = (-26.0, -10.0), (-31.0, -8.0)   # the masses computed at every step
 GRAY, BLUE, RED, TEAL = "0.35", "#4477aa", "#9b2226", "#0a9396"
 WALK_AT = -15.0      # the mass (log10 eV) where the arrows walk from the earlier estimate to ours
 FS_LABEL, FS_NOTE = 15, 13
-X_LABELS = -22.9     # the common left edge of the horizontal labels
-
-
-def load():
-    """(steps, our full limit (log10 M, lowest excluded log10 g'), the earlier estimate's curve, the line of
-    perturbative unitarity (slope, intercept))."""
-    from plotting import data
-    d = data.arrays("provenance")
-    rows = [{"log10_M": m, "detector_our_data": a, "no_decays": None if np.isnan(b) else b}
-            for m, a, b in zip(d["steps/log10_mass_eV"], d["steps/earlier_method_our_data"],
-                               d["steps/without_decays_or_collisions"])]
-    full = [{"log10_m": m, "lowest_excluded_log10_g": None if np.isnan(g) else g}
-            for m, g in zip(d["this_work/log10_mass_eV"], d["this_work/lowest_excluded_log10_coupling"])]
-    slope, icpt = d["not_perturbative"]
-    return rows, full, d["earlier_estimate"], (float(slope), float(icpt))
+X_LABELS = -22.9  # the common left edge of the horizontal labels
 
 
 def _white_edge(width=3.0):
@@ -52,10 +43,24 @@ def _arrow(ax, x, y0, y1, color, text, side="right"):
                 linespacing=1.15, path_effects=_white_edge())
 
 
+def load():
+    """(steps, our full limit (log10 M, lowest excluded log10 g'), the earlier estimate's curve, the line of
+    perturbative unitarity (slope, intercept))."""
+    from plotting import data as store
+    d = store.arrays("provenance")
+    rows = [{"log10_M": m, "detector_our_data": a, "no_decays": None if np.isnan(b) else b}
+            for m, a, b in zip(d["steps/log10_mass_eV"], d["steps/earlier_method_our_data"],
+                               d["steps/without_decays_or_collisions"])]
+    full = [{"log10_m": m, "lowest_excluded_log10_g": None if np.isnan(g) else g}
+            for m, g in zip(d["this_work/log10_mass_eV"], d["this_work/lowest_excluded_log10_coupling"])]
+    slope, icpt = d["not_perturbative"]
+    return rows, full, d["earlier_estimate"], (float(slope), float(icpt))
+
+
 def figure():
     import matplotlib.pyplot as plt
     from plotting import limits as ex
-    from plotting.style import PANEL, ticks
+    from plotting.style import PANEL, log10_axis, ticks
     rows, full, earlier, (slope, icpt) = load()
     fig, ax = plt.subplots(figsize=(1.45 * PANEL[0], 1.45 * PANEL[0]))
     fig.subplots_adjust(left=0.14, right=0.97, top=0.97, bottom=0.11)
@@ -84,7 +89,9 @@ def figure():
             path_effects=_white_edge())
     ax.text(X_LABELS, -26.3, "Earlier method, our data", color=BLUE, fontsize=FS_LABEL, ha="left", va="bottom",
             path_effects=_white_edge())
-    label_along(ax, -18.0, float(np.interp(-18.0, fx, fg)), 1.0, "This work", RED, -13)
+    # along the line's own slope there
+    label_along(ax, -18.0, float(np.interp(-18.0, fx, fg)), float(np.interp(-17.5, fx, fg) - np.interp(-18.5, fx, fg)),
+                "This work", RED, -13)
     label_along(ax, -21.0, float(np.interp(-21.0, nd[:, 0], nd[:, 1])), 1.0, "Without decays or collisions", TEAL,
                 -12, fontsize=FS_NOTE + 1)
 
@@ -96,8 +103,10 @@ def figure():
     _arrow(ax, WALK_AT + 0.3, y_nd, y_full, RED, "Decays")
 
     ax.text(0.97, 0.03, r"$L_e - L_\mu$", transform=ax.transAxes, fontsize=20, ha="right", va="bottom", zorder=20,
-            bbox=dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor="0.25", lw=1.2))
+            bbox=dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor="black", lw=1.2))
     ticks(ax, (2, 1), (5, 1))
-    ax.set_xlabel(r"Mediator mass, $\log_{10}(M/{\rm eV})$")
-    ax.set_ylabel(r"Coupling, $\log_{10} g'$")
+    log10_axis(ax, "x", step=4)
+    log10_axis(ax, "y", step=5)
+    ax.set_xlabel(r"Mediator mass, $M$ [eV]")
+    ax.set_ylabel(r"Coupling, $g'$")
     return fig

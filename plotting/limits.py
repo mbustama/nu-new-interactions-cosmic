@@ -4,8 +4,9 @@ The reading, mass column by mass column, at 95% C.L.:
 
 * Delta chi^2 from the column's lowest chi^2, or from the fit without a new interaction where that is lower;
   a coupling is disfavored where Delta chi^2 >= 3.84 (one parameter, the coupling, at fixed mass);
-* upper limits only: couplings below the column's lowest allowed one are not counted as excluded (where the data
-  prefer an effect, the couplings with no effect would otherwise read as excluded);
+* upper limits only: where the data prefer an effect at a mass (the column's lowest chi^2 lies below the one without
+  a new interaction), no coupling below the column's best-fit coupling is counted as excluded (excluding smaller
+  couplings would claim a detection, not a limit);
 * isolated specks, excluded regions of at most three grid points, none above Delta chi^2 = 5, are not excluded
   (they flip with the sampling);
 * the crossings are interpolated in log10 g between the grid's couplings by a monotone cubic (PCHIP), and the field
@@ -105,7 +106,7 @@ def field(plane: dict):
         dc = c - cmin
         ok = dc < THRESHOLD
         if ok.any() and prefers:
-            dc[:int(np.argmax(ok))] = 0.0                       # below the lowest allowed coupling: not an exclusion
+            dc[:int(np.argmin(c))] = 0.0                        # below the best-fit coupling: not an exclusion
         pts = sorted(list(zip(g, dc)) + specks)
         S[i] = signed(G, curve(G, [p[0] for p in pts], [p[1] for p in pts]) >= THRESHOLD)
         cov[lx[i]] = np.ones(len(G), bool)
@@ -129,14 +130,18 @@ def thin_bands(lx, G, F, C, r=0.4, link=0.6, step=0.05, area=3.0) -> Tuple[np.ma
         ``(the field without the bands, [(log m, lower log g, upper log g) ribbons])``.
     """
     from scipy import ndimage
-    Ff = F.filled(np.nan)
+    # rasterized between masses as the figures draw the regions (along_ratio: along constant g/M where that is how
+    # they move); interpolated at fixed g instead, a thin band along constant g/M would join the region above it
+    # between masses a decade apart
+    xa, _, Fa = along_ratio(lx, G, F)
+    Fa = Fa.filled(np.nan)
     xr = np.arange(lx[0], lx[-1] + step / 2, step)
     rows = np.arange(0, len(G), int(round(step / STEP)))
     R = np.zeros((len(rows), len(xr)), bool)
     for a_, gi in enumerate(rows):
-        ok = np.isfinite(Ff[gi])
+        ok = np.isfinite(Fa[gi])
         if ok.sum() > 1:
-            R[a_] = np.interp(xr, lx[ok], Ff[gi][ok]) > 0
+            R[a_] = np.interp(xr, xa[ok], Fa[gi][ok]) > 0
     pad = int(np.ceil(r / step))
     yy, xx = np.mgrid[-pad:pad + 1, -pad:pad + 1]
     thick = ndimage.binary_opening(np.pad(R, pad, mode="edge"), structure=xx ** 2 + yy ** 2 <= pad ** 2)[pad:-pad,
@@ -237,17 +242,27 @@ def along_ratio(lx, G, F, n=12):
     return np.array(xs)[o], G, np.ma.masked_invalid(np.array(cols)[o].T)
 
 
-def draw(ax, lx, G, F, color, fill, lw=1.8):
-    """A data set's excluded region: an opaque fill (draw the largest region first) and its edge in `color`."""
+def draw(ax, lx, G, F, color, fill, lw=1.8, ribbons=()):
+    """A data set's excluded region: an opaque fill (draw the largest region first) and its edge in `color`;
+    optional ribbons (thin_bands) likewise."""
     ax.contourf(lx, G, F, levels=[0, 2 * D], colors=[fill], zorder=1)
     ax.contour(lx, G, F, levels=[0], colors=[color], linewidths=lw, zorder=5)
+    for r in ribbons:
+        xs, ys = np.r_[r[:, 0], r[::-1, 0], r[0, 0]], np.r_[r[:, 2], r[::-1, 1], r[0, 2]]
+        ax.fill(xs, ys, color=fill, lw=0, zorder=1)
+        ax.plot(xs, ys, color=color, lw=0.6 * lw, zorder=5)
 
 
-def hatched_line(plane: dict):
-    """(slope, intercept) of the lowest line above which the plane makes no claim: the band where the scatterings of
-    the mediator's longitudinal mode are left out, where the plane has it, else the line of perturbative unitarity;
-    None without a line."""
-    lines = plane.get("not_modelled") or {}
+def not_modelled_lines(plane: dict) -> dict:
+    """The lines above which the plane makes no claim: {'not_perturbative' | 'longitudinal_left_out': {'slope',
+    'intercept', ...}}, lines log10 g = slope log10 M + intercept; empty without any."""
+    return plane.get("not_modelled") or {}
+
+
+def hatched_line(lines: dict):
+    """(slope, intercept) of the lowest line of not_modelled_lines: the band where the scatterings of the mediator's
+    longitudinal mode are left out, where the plane has it, else the line of perturbative unitarity; None without a
+    line."""
     cand = [lines[k] for k in ("longitudinal_left_out", "not_perturbative") if k in lines]
     if not cand:
         return None

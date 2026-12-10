@@ -1,5 +1,5 @@
-"""IceCube's event rates with and without a new interaction (Fig. 8 of the paper), for the examples of Fig. 7, at
-the same sources.
+"""IceCube's event rates with and without a new interaction (Fig. 10 of the paper), for the examples of Fig. 9,
+at the same sources.
 
 Rows: the medium-energy starting cascades (MESE, in reconstructed energy), the through-going tracks (IceTracks-DR2,
 IC79 + IC86, summed over the declinations above -5 deg, reconstructed energy above 10^3.5 GeV), and the same tracks
@@ -8,13 +8,17 @@ portal coupled to nu_tau (M = 1e-3 eV, g_D |U_tau4|^2 = 5.62e-7), the scalar of 
 (M = 10 MeV, g = 0.18, Majorana neutrinos). In each panel: the observed events, the events expected without a new
 interaction and with it, and the atmospheric background.
 
-"Without" is the best fit, without a new interaction, of the data set of MESE events and DR2 tracks; "with" keeps
-those sources and the detector parameters fitted there, and switches the example's coupling on. The MESE double
-cascades enter the fits but are not drawn (few events). The events are in data/event_rates.json.
+"Without" is the best fit, without a new interaction, of IceCube's MESE events and DR2 tracks; "with" keeps those
+sources and the detector parameters fitted there, and switches the example's coupling on. The MESE double cascades
+are not drawn (few events). The events are in data/event_rates.json.
 """
-import numpy as np
 
+from __future__ import annotations
+
+import numpy as np
 from plotting import mean_free_paths as mf
+from plotting.style import unity_label
+
 
 KEYS = ("le", "dp", "si")
 TITLES = ["$L_e - L_\\mu$\n" r"$M = 10^{-20}$ eV, $g' = 10^{-21}$",
@@ -22,22 +26,6 @@ TITLES = ["$L_e - L_\\mu$\n" r"$M = 10^{-20}$ eV, $g' = 10^{-21}$",
           "Secret interactions, scalar $\\phi$, Majorana $\\nu$\n" r"$M$ = 10 MeV, $g = 0.18$ (coupled to $\nu_\tau$)"]
 RED, BKG = "#9b2226", "0.55"
 Y_MAX = (2e3, 2e4, 275.0)  # the rows' upper y limits
-E_DIR_MIN_GEV = 1e4        # the bottom row: tracks of reconstructed energy above 10 TeV
-
-
-def load(key):
-    """Per sample ('cascades', 'tracks', 'directions'): edges (GeV, or degrees), data, and the expected events without
-    (sm) and with (ex) the new interaction, in total and from the astrophysical flux; the background is total minus
-    astrophysical."""
-    from plotting import data
-    out = {}
-    for name, v in data.arrays("event_rates").items():
-        k, sample, q = name.split("/")
-        if k == key:
-            out.setdefault(sample, {})[q] = v
-    return out
-
-
 #: The insets: (parent-axes rectangle [x0, y0, w, h] in axes fractions, x range, y range).
 INSET_TRACKS = ([0.51, 0.36, 0.45, 0.46], (3e4, 5e5), (0.5, 100.0))        # the tracks near 100 TeV
 INSET_DIR = ([0.42, 0.30, 0.54, 0.44], (-4.59, 20.0), (90.0, 265.0))       # the tracks near the horizon
@@ -58,6 +46,7 @@ def _inset(ax, s, spec, log):
     if log:
         ins.set_xscale("log")
         ins.set_yscale("log")
+        unity_label(ins.yaxis)
     ins.set_xlim(x0, x1)
     ins.set_ylim(y0, y1)
     ins.tick_params(labelsize=12)
@@ -68,6 +57,19 @@ def _inset(ax, s, spec, log):
         ins.yaxis.set_minor_locator(MultipleLocator(10.0))
         ins.xaxis.set_minor_locator(MultipleLocator(2.0))
     return ins
+
+
+def load(key):
+    """Per sample ('cascades', 'tracks', 'directions'): edges (GeV, or degrees), data, and the expected events without
+    (sm) and with (ex) the new interaction, in total and from the astrophysical flux; the background is total minus
+    astrophysical."""
+    from plotting import data as store
+    out = {}
+    for name, v in store.arrays("event_rates").items():
+        k, sample, q = name.split("/")
+        if k == key:
+            out.setdefault(sample, {})[q] = v
+    return out
 
 
 def figure():
@@ -120,6 +122,7 @@ def figure():
                         capsize=0, zorder=5)
             ax.set_xscale("log")
             ax.set_yscale("log")
+            unity_label(ax.yaxis)
             ax.tick_params(labelsize=18)
             ax.text(0.96, 0.94, name, transform=ax.transAxes, ha="right", va="top", fontsize=15)
             if sample == "tracks":

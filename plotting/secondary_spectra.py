@@ -1,5 +1,5 @@
-"""The energy spectra of the neutrinos that each process returns, one panel per family of mediators (Fig. 4 of the
-paper), for an incident nu_3, with the examples of the mean-free-path figure.
+"""The energy spectra of the neutrinos that each process returns, one panel per family of mediators (Fig. 4 of
+the paper), for an incident nu_3, with the examples of the mean-free-path figure (Fig. 5).
 
 The quantity is dN/dx, the number of neutrinos that come out of one process per unit x = E_out / E_in; its integral
 is the number of neutrinos per process.
@@ -10,30 +10,38 @@ is the number of neutrinos per process.
   nu_1 or nu_2 at the same energy, x = 1 (drawn as an arrow).
 * Secret interactions (a scalar, Majorana neutrinos, M = 10 MeV, g = 0.18, coupled to nu_tau): the products of one
   collision of nu_3 on a relic nu_3 at rest, at s = 10 M^2, each channel as if it acted alone: the s channel, the t and
-  u channels, pair production. Two neutrinos per 2 -> 2 collision, four per pair production. Interferences, which have
-  no spectrum of their own, are left out.
+  u channels, pair production. Interferences, which have no spectrum of their own, are left out.
 
 The spectra are in data/secondary_spectra.json.
 """
-import numpy as np
 
+from __future__ import annotations
+
+import numpy as np
 from plotting import mean_free_paths as mf
 
+
+X = np.linspace(0.0, 1.0, 2001)
 COLORS = {"decay": mf.COLORS["nu3"], "scat": mf.COLORS["scat"], "s": "#005f73", "tu": "#ee9b00", "pairs": "#ca6702"}
 
 
+def load():
+    """The spectra, by name (data/secondary_spectra.json)."""
+    from plotting import data as store
+    return store.arrays("secondary_spectra")
+
+
 def figure():
-    """One row, three panels (the examples of the mean-free-path figure): dN/dx versus x."""
+    """One row, three panels (the examples of the mean-free-path figure): dN/dx versus x, linear axes, the
+    headers as that figure's."""
     import matplotlib.pyplot as plt
     from matplotlib.patches import FancyBboxPatch
-    from matplotlib.ticker import FixedLocator, NullFormatter
-    from plotting import data
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullFormatter
     from plotting.style import PANEL
 
+    d = load()
     fig, axes = plt.subplots(1, 3, sharey=True, figsize=(3 * 1.05 * PANEL[0], 1.2 * PANEL[1]))
     fig.subplots_adjust(left=0.075, right=0.99, top=0.70, bottom=0.13, wspace=0.05)
-    d = data.arrays("secondary_spectra")
-    X = d["x"]
     y_hi = 20.0
     for ax, (key, model, M, g) in zip(axes[:2], mf.EXAMPLES):
         keep, flip = d[f"{key}_keep"], d[f"{key}_flip"]
@@ -45,7 +53,7 @@ def figure():
         ax.text(0.945, 7.0, "Scatterings on the relics: $\\nu_3$ turns\n"
                 r"into $\nu_1$ or $\nu_2$, keeping its energy", color=COLORS["scat"], fontsize=15, ha="right",
                 va="center")
-    si = {k: d[f"si_{k}"] for k in ("s", "tu", "pairs")}
+    si = {k[3:]: v for k, v in d.items() if k.startswith("si_")}
     ax = axes[2]
     for k in ("s", "tu", "pairs"):
         ax.plot(X, si[k], color=COLORS[k], lw=2.0)
@@ -59,12 +67,15 @@ def figure():
         ax.yaxis.set_major_locator(FixedLocator([1e-2, 1e-1, 1e0, 1e1]))
         ax.yaxis.set_minor_locator(FixedLocator([k * 10.0 ** e for e in (-2, -1, 0, 1) for k in range(2, 10)]))
         ax.yaxis.set_minor_formatter(NullFormatter())
+        # "1" for 10^0
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: "1" if abs(v - 1.0) < 1e-9
+                                                   else r"$10^{%d}$" % int(round(np.log10(v)))))
     axes[0].set_ylabel(r"Neutrinos returned, $dN/dx$", fontsize=22)
     mf.common_xlabel(fig, axes, r"Energy fraction, $x = E_{\rm out}/E_{\rm in}$")
     titles = ["$L_e - L_\\mu$; decay of $\\nu_3$\n" r"$M = 10^{-20}$ eV, $g' = 10^{-21}$",
               "Dark portal, coupled to $\\nu_\\tau$; decay of $\\nu_3$\n"
               r"$M = 10^{-3}$ eV, $g_D |U_{\tau 4}|^2 = 5.6 \times 10^{-7}$",
-              "Secret interactions, scalar $\\phi$, Majorana $\\nu$\n"
+              "Secret interactions, Majorana $\\nu$, scalar $\\phi$ on $\\nu_\\tau$\n"
               r"$M$ = 10 MeV, $g = 0.18$; $\nu_3$ on relic $\nu_3$, $s = 10\,M^2$"]
     fig.canvas.draw()
     ren, inv = fig.canvas.get_renderer(), fig.transFigure.inverted()

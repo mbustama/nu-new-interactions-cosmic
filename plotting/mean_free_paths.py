@@ -1,5 +1,5 @@
-"""The mean free paths at z = 0, one panel per family of mediators (Fig. 5 of the paper), for the examples of
-Fig. 7.
+"""The mean free paths and decay lengths at z = 0, one panel per family of mediators (Fig. 5 of the paper), for
+the examples of Fig. 4.
 
 * L_e - L_mu (M = 1e-20 eV, g' = 1e-21) and the dark portal coupled to nu_tau (M = 1e-3 eV, g_D |U_tau4|^2 =
   5.6e-7): the decay lengths of nu_2 and nu_3, c / Gamma_i, with Gamma_i the lab-frame rate of nu_i -> nu_j + mediator
@@ -10,11 +10,14 @@ Fig. 7.
 
 The neutrinos: m_1 = 1e-6 eV, normal ordering, NuFIT 6.1. The numbers are in data/mean_free_paths.json.
 """
-import numpy as np
 
+from __future__ import annotations
+
+import numpy as np
 from plotting import mean_free_paths_by_relic as si_mfp
 
-#: The examples: key, model, mass (eV), coupling.
+
+#: The two light-vector examples: key, model, mass (eV), coupling, flavor texture.
 EXAMPLES = [("le", "L_e-L_mu", 1e-20, 1e-21), ("dp", "dark_portal_tau", 1e-3, 5.62e-7)]
 COLORS = {"nu2": "#0a9396", "nu3": "#9b2226", "scat": "#6a4c93"}
 
@@ -26,13 +29,19 @@ def common_xlabel(fig, axes, text, size=22):
     ren, inv = fig.canvas.get_renderer(), fig.transFigure.inverted()
     y = min(inv.transform(ax.get_tightbbox(ren).p0)[1] for ax in axes)
     x = 0.5 * (axes[0].get_position().x0 + axes[-1].get_position().x1)
-    fig.text(x, y - 0.01, text, ha="center", va="top", fontsize=size)
+    return fig.text(x, y - 0.01, text, ha="center", va="top", fontsize=size)
 
 
 def _along(ax, x0, y0, x1, y1):
     """The angle (degrees) on screen of the segment (x0, y0)-(x1, y1) in data coordinates."""
     p0, p1 = ax.transData.transform([(x0, y0), (x1, y1)])
     return float(np.degrees(np.arctan2(p1[1] - p0[1], p1[0] - p0[0])))
+
+
+def load():
+    """The decay lengths and mean free paths, by name (data/mean_free_paths.json); secret interactions under si/."""
+    from plotting import data as store
+    return store.arrays("mean_free_paths")
 
 
 def figure():
@@ -42,13 +51,10 @@ def figure():
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FixedLocator, LogLocator, NullFormatter
     from matplotlib.transforms import blended_transform_factory
-    from plotting import data
     from plotting.style import PANEL
 
-    d = data.arrays("mean_free_paths")
-    E = d["si_E_eV"]
-    rows = {"A": {r: d[f"si_relic{r + 1}"] for r in range(3)}}
-    cols = {"A": [str(c) for c in d["si_columns"]]}
+    d = load()
+    E, rows, cols, _ = si_mfp.load("mean_free_paths", prefix="si/")
     EG = E / 1e9
     y_lo, y_hi = 1e-8, 1e15
     fig, axes = plt.subplots(1, 3, sharey=True, figsize=(3 * 1.05 * PANEL[0], 1.2 * PANEL[1]))
@@ -118,8 +124,21 @@ def figure():
         ax.yaxis.set_minor_locator(FixedLocator(10.0 ** np.arange(-8, 16)))
         ax.yaxis.set_minor_formatter(NullFormatter())
         ax.tick_params(labelsize=18)
-    axes[0].set_ylabel(r"Mean free path at $z = 0$, $c/\Gamma$ [Mpc]", fontsize=22)
-    common_xlabel(fig, axes, r"Neutrino energy, $E$ [GeV]")
+    ylab = axes[0].set_ylabel("Mean free path or decay length\n" r"at $z = 0$, $c/\Gamma$ [Mpc]", fontsize=22)  # decays named by their term
+    xlab = common_xlabel(fig, axes, r"Neutrino energy, $E$ [GeV]")
+    # the y label starts level with the baseline of the x label, so that it does not reach below it; it keeps its
+    # distance from the tick labels
+    fig.canvas.draw()
+    ren, inv = fig.canvas.get_renderer(), fig.transFigure.inverted()
+    x_right = inv.transform(ylab.get_window_extent(ren).p1)[0]
+    # the x label's descent from the renderer's public method (Text._get_layout, private, changed in matplotlib 3.11);
+    # ismath as matplotlib decides it (Text._preprocess_math)
+    box, text = xlab.get_window_extent(ren), xlab.get_text()
+    ismath = "TeX" if xlab.get_usetex() else ("$" in text)
+    descent = ren.get_text_width_height_descent(text, xlab.get_fontproperties(), ismath=ismath)[2]
+    y_bottom = float(inv.transform(np.array([[float(box.x0), float(box.y0) + float(descent)]]))[0, 1])
+    ylab.set(ha="left", va="bottom", rotation_mode="anchor")
+    axes[0].yaxis.set_label_coords(x_right, y_bottom, transform=fig.transFigure)
     L = lambda color, lw, label: plt.Line2D([], [], color=color, lw=lw, label=label)
     handles = [L(COLORS["nu2"], 2.0, r"Decay of $\nu_2$"), L(COLORS["nu3"], 2.0, r"Decay of $\nu_3$"),
                L(COLORS["scat"], 2.0, r"Scatterings of $\nu_3$ on the relics"),
