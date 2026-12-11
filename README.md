@@ -1,7 +1,7 @@
 # New interactions of high-energy cosmic neutrinos: From the Hubble scale to Earth
 
 Data and code for the paper *New interactions of high-energy cosmic neutrinos: From the Hubble scale to Earth*, by
-Mauricio Bustamante, Maria Petropavlova, Sudipta Das, and Sanjib Kumar Agarwalla. arXiv: to appear.
+Mauricio Bustamante, Maria Petropavlova, Sudipta Das, and Sanjib Kumar Agarwalla. arXiv: [2612.17079](https://arxiv.org/abs/2612.17079).
 
 <p align="center">
   <img src="figures/trip_illustration.png" width="760" alt="Four panels that zoom in on the trip of high-energy neutrinos: the Universe, the Milky Way, near the Sun, and inside the Earth, with callouts on what happens in each.">
@@ -20,6 +20,12 @@ lepton-number symmetries $L_e - L_\mu$ and $L_e - L_\tau$, a dark portal, and se
 Comparing the predictions with the flavor composition and spectrum that IceCube measured yields limits up to 10 orders
 of magnitude weaker than previous ones, which did not compute the full transport. Future telescopes could strengthen
 them by factors of 2-70.
+
+The image below links to a two-minute animated video of the paper, on YouTube.
+
+<p align="center">
+  <a href="https://youtu.be/WliMNDkHsjk"><img src="https://i.ytimg.com/vi/WliMNDkHsjk/maxresdefault.jpg" width="520" alt="Video on YouTube: New interactions of high-energy cosmic neutrinos: From the Hubble scale to Earth"></a>
+</p>
 
 This repository holds every limit of the paper, the $\chi^2$ grids they are read from, and the numbers and code that
 redraw every figure of the paper.
@@ -203,7 +209,7 @@ The limits are rounded to six significant digits; the $\chi^2$ grids and the fig
 If you use these data or this code, please cite the paper:
 
 M. Bustamante, M. Petropavlova, S. Das, and S. K. Agarwalla, *New interactions of high-energy cosmic neutrinos: From
-the Hubble scale to Earth*, arXiv (2026), to appear.
+the Hubble scale to Earth*, [arXiv:2612.17079](https://arxiv.org/abs/2612.17079) [hep-ph].
 
 ## License
 
