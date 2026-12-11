@@ -209,7 +209,20 @@ The limits are rounded to six significant digits; the $\chi^2$ grids and the fig
 If you use these data or this code, please cite the paper:
 
 M. Bustamante, M. Petropavlova, S. Das, and S. K. Agarwalla, *New interactions of high-energy cosmic neutrinos: From
-the Hubble scale to Earth*, [arXiv:2612.17079](https://arxiv.org/abs/2612.17079) [hep-ph].
+the Hubble scale to Earth*, [arXiv:2612.17079](https://arxiv.org/abs/2612.17079) [hep-ph] (2026).
+
+```bibtex
+@article{Bustamante:2026sjl,
+    author = "Bustamante, Mauricio and Petropavlova, Maria and Das, Sudipta and Agarwalla, Sanjib Kumar",
+    title = "{New interactions of high-energy cosmic neutrinos: From the Hubble scale to Earth}",
+    eprint = "2612.17079",
+    archivePrefix = "arXiv",
+    primaryClass = "hep-ph",
+    reportNumber = "IOP/BBSR/2026-14",
+    month = "12",
+    year = "2026"
+}
+```
 
 ## License
 
